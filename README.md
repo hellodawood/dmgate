@@ -11,6 +11,12 @@ comment "sendit"  →  DM:           "here you go: yoursite.com"
 
 This is the one feature people pay ManyChat $40/month for. About 300 lines, no database.
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYOUR_USERNAME%2Fkeyword-dm&env=IG_ACCESS_TOKEN,KEYWORD,DM_TEXT,CRON_SECRET,NEXT_PUBLIC_OPERATOR_EMAIL&envDescription=Instagram%20token%20from%20the%20Meta%20dashboard%2C%20plus%20your%20keyword%20and%20message&project-name=keyword-dm&repository-name=keyword-dm)
+
+That button copies this repo to your GitHub, asks for your token and keyword in a
+web form, and puts it live. **No terminal.** You still have to do the Meta
+dashboard steps below — nothing can do those for you.
+
 ---
 
 ## Set it up by pasting this into Claude
@@ -89,6 +95,22 @@ Set with `KEYWORD`. Matching is **whole-word and case-insensitive**, after strip
 
 **Pick a word nobody types by accident.** `link`, `info`, `guide`, `resume` and `send` all get typed in normal conversation — and that person then gets a DM they never asked for. Unsolicited DMs are the thing that actually gets accounts actioned. `sendit`, `gimme`, or your word plus a digit can't happen by chance.
 
+### Several keywords, different messages
+
+Set `KEYWORDS` to JSON instead, and each word gets its own reply:
+
+```bash
+KEYWORDS='{"sendit":"here you go: yoursite.com","lens":"repo: github.com/you/lens|grab it: github.com/you/lens"}'
+```
+
+Variants still work inside each one, separated by `|`. `KEYWORDS` overrides
+`KEYWORD` and `DM_TEXT` when set.
+
+- keys are normalised, so `"SendIt!"` and `"sendit"` are the same rule
+- if two could match, the **longer** keyword wins — `senditnow` beats `sendit`
+- a keyword with an empty message is ignored rather than falling back to a default
+- malformed JSON falls back to the single-keyword pair instead of crashing the run
+
 ---
 
 ## Messages
@@ -138,7 +160,8 @@ Also built in:
 | variable | default | |
 |---|---|---|
 | `IG_ACCESS_TOKEN` | — | **required.** From the Meta dashboard. Expires every 60 days. |
-| `KEYWORD` | `sendit` | the word to watch for |
+| `KEYWORD` | `sendit` | the word to watch for (single-keyword mode) |
+| `KEYWORDS` | — | JSON map of keyword → message. Overrides `KEYWORD`/`DM_TEXT`. |
 | `DM_TEXT` | — | the DM. Variants separated by `\|`. |
 | `PUBLIC_REPLIES` | 6 built in | replies under the comment, separated by `\|` |
 | `CRON_SECRET` | — | any random string. Stops strangers triggering your automation. |

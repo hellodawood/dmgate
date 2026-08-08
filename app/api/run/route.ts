@@ -5,6 +5,8 @@ import {
   fitsInMessage,
   pickVariant,
   parseVariants,
+  loadRules,
+  selectRule,
 } from '@/lib/match'
 
 /**
@@ -24,13 +26,21 @@ export const maxDuration = 60
 const API = 'https://graph.instagram.com/v23.0'
 
 // ------------------------------------------------------------------ config
-const KEYWORD = (process.env.KEYWORD || 'sendit').toLowerCase()
-
 /**
- * DM variants. Every DM being byte-identical is a fingerprint — people compare
- * screenshots, and pattern detection notices too. Same link, different wording.
+ * One keyword, or many.
+ *
+ *   many:  KEYWORDS={"sendit":"link a","lens":"repo b|grab it b"}
+ *   one:   KEYWORD=sendit  DM_TEXT="link a|sent! link a"
+ *
+ * DM variants matter because every DM being byte-identical is a fingerprint —
+ * people compare screenshots, and pattern detection notices too.
  */
-const DM_TEXTS = parseVariants(process.env.DM_TEXT, 'here you go: https://example.com')
+const RULES = loadRules(
+  process.env.KEYWORDS,
+  process.env.KEYWORD,
+  process.env.DM_TEXT,
+  'here you go: https://example.com',
+)
 
 // ------------------------------------------------------- looking like a person
 /**
@@ -155,7 +165,7 @@ export async function GET(req: NextRequest) {
   if (!token) return NextResponse.json({ error: 'IG_ACCESS_TOKEN not set' }, { status: 500 })
 
   // A message over the limit would fail on every single send, forever.
-  const tooLong = DM_TEXTS.find(t => !fitsInMessage(t))
+  const tooLong = RULES.flatMap(r => r.dms).find(t => !fitsInMessage(t))
   if (tooLong) {
     return NextResponse.json(
       { error: `a DM variant is ${messageByteLength(tooLong)} bytes, Meta's limit is 1000` },
@@ -204,7 +214,8 @@ export async function GET(req: NextRequest) {
 
       for (const c of comments) {
         if (Date.now() > deadline) { log.push('time budget reached mid-post'); break }
-        if (!matchesKeyword(c.text || '', KEYWORD)) continue
+        const rule = selectRule(c.text || '', RULES)
+        if (!rule) continue
         if ((c.username || '').toLowerCase() === myName) continue   // never answer yourself
 
         matched++
@@ -250,7 +261,7 @@ export async function GET(req: NextRequest) {
         const dm = await fetch(`${API}/${myId}/messages?access_token=${encodeURIComponent(token)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ recipient: { comment_id: c.id }, message: { text: pickVariant(c.id, DM_TEXTS, 7) } }),
+          body: JSON.stringify({ recipient: { comment_id: c.id }, message: { text: pickVariant(c.id, rule.dms, 7) } }),
         })
 
         if (!dm.ok) {
@@ -292,7 +303,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       dryRun,
-      keyword: KEYWORD,
+      keywords: RULES.map(r => r.keyword),
       matched,
       sent,
       publicReplies,

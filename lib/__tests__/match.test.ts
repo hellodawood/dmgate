@@ -6,6 +6,8 @@ import {
   fitsInMessage,
   pickVariant,
   parseVariants,
+  loadRules,
+  selectRule,
 } from '../match'
 
 describe('normalise', () => {
@@ -147,5 +149,63 @@ describe('parseVariants', () => {
   it('falls back when unset', () => {
     expect(parseVariants(undefined, 'fallback')).toEqual(['fallback'])
     expect(parseVariants('', 'fallback')).toEqual(['fallback'])
+  })
+})
+
+describe('loadRules', () => {
+  it('falls back to the single keyword pair when KEYWORDS is unset', () => {
+    const r = loadRules(undefined, 'sendit', 'a|b', 'fallback')
+    expect(r).toEqual([{ keyword: 'sendit', dms: ['a', 'b'] }])
+  })
+
+  it('loads several keywords from JSON', () => {
+    const r = loadRules('{"sendit":"link a","lens":"link b|also b"}', undefined, undefined, 'fb')
+    expect(r.map(x => x.keyword).sort()).toEqual(['lens', 'sendit'])
+    expect(r.find(x => x.keyword === 'lens')?.dms).toEqual(['link b', 'also b'])
+  })
+
+  it('sorts longest keyword first, so the more specific rule wins', () => {
+    const r = loadRules('{"send":"short","senditnow":"long"}', undefined, undefined, 'fb')
+    expect(r[0].keyword).toBe('senditnow')
+  })
+
+  it('normalises keys, so capitals and punctuation in config still work', () => {
+    const r = loadRules('{"SendIt!":"x"}', undefined, undefined, 'fb')
+    expect(r[0].keyword).toBe('sendit')
+  })
+
+  it('falls back rather than throwing on malformed JSON', () => {
+    // A typo in an env var must not take the whole run down.
+    const r = loadRules('{not json', 'sendit', 'a', 'fb')
+    expect(r).toEqual([{ keyword: 'sendit', dms: ['a'] }])
+  })
+
+  it('ignores entries with an empty key or empty message', () => {
+    const r = loadRules('{"":"x","ok":"y","bad":""}', undefined, undefined, 'fb')
+    expect(r.map(x => x.keyword)).toEqual(['ok'])
+  })
+})
+
+describe('selectRule', () => {
+  const rules = [
+    { keyword: 'senditnow', dms: ['long'] },
+    { keyword: 'sendit', dms: ['short'] },
+    { keyword: 'lens', dms: ['repo'] },
+  ]
+
+  it('picks the matching rule', () => {
+    expect(selectRule('yo lens please', rules)?.dms).toEqual(['repo'])
+  })
+
+  it('returns null when nothing matches — the common case, not an error', () => {
+    expect(selectRule('great video', rules)).toBeNull()
+  })
+
+  it('prefers the more specific keyword when both could match', () => {
+    expect(selectRule('senditnow', rules)?.dms).toEqual(['long'])
+  })
+
+  it('does not fire on a partial word', () => {
+    expect(selectRule('sendito', rules)).toBeNull()
   })
 })

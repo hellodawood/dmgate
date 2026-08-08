@@ -61,3 +61,56 @@ export function pickVariant(commentId: string, variants: string[], salt = 1): st
 export function parseVariants(raw: string | undefined, fallback: string): string[] {
   return (raw || fallback).split('|').map(s => s.trim()).filter(Boolean)
 }
+
+// ---------------------------------------------------------------- rules
+
+export interface Rule {
+  keyword: string
+  dms: string[]
+}
+
+/**
+ * Load one or many keyword -> message rules.
+ *
+ * Many:  KEYWORDS={"sendit":"here you go: a.com","lens":"repo: b.com|grab it: b.com"}
+ * One:   KEYWORD=sendit  DM_TEXT="here you go: a.com|sent! a.com"
+ *
+ * KEYWORDS wins when present. Bad JSON falls back to the single-keyword pair
+ * rather than throwing — a typo in an env var must not take the whole thing
+ * down mid-run.
+ */
+export function loadRules(
+  keywordsJson: string | undefined,
+  singleKeyword: string | undefined,
+  singleDm: string | undefined,
+  fallbackDm: string,
+): Rule[] {
+  if (keywordsJson?.trim()) {
+    try {
+      const parsed = JSON.parse(keywordsJson) as Record<string, string>
+      const rules = Object.entries(parsed)
+        .map(([k, v]) => ({ keyword: normalise(k), dms: parseVariants(v, '') }))
+        .filter(r => r.keyword && r.dms.length)
+      if (rules.length) return sortRules(rules)
+    } catch {
+      // fall through to the single-keyword form
+    }
+  }
+  return [{
+    keyword: normalise(singleKeyword || 'sendit'),
+    dms: parseVariants(singleDm, fallbackDm),
+  }]
+}
+
+/**
+ * Longest keyword first, so a more specific one wins when two could match.
+ * "sendit pro" should beat "sendit" on a comment containing both.
+ */
+function sortRules(rules: Rule[]): Rule[] {
+  return [...rules].sort((a, b) => b.keyword.length - a.keyword.length)
+}
+
+/** The rule that should answer this comment, or null. Null is the common case. */
+export function selectRule(text: string, rules: Rule[]): Rule | null {
+  return rules.find(r => matchesKeyword(text, r.keyword)) ?? null
+}
