@@ -40,6 +40,19 @@ There are other open-source versions. Two things are different here.
 
 ## Setup
 
+### Using an AI assistant? Point it at [AGENTS.md](AGENTS.md) first.
+
+That file is written for the assistant, not for you. It tells it to give you one
+step at a time, to ask for a screenshot instead of guessing, to skip the jargon,
+and exactly where Meta fails with no useful error. It exists because the first
+setup went badly in all four of those ways.
+
+```
+Read AGENTS.md in this repo and set this up for me, following it exactly.
+```
+
+### Doing it yourself?
+
 **Read [SETUP.md](SETUP.md).** It's the actual guide. Short version:
 
 1. Instagram → switch to a Professional account
