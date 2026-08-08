@@ -122,51 +122,49 @@ Now go back and click **Add account** again. It works.
 Section 2 now shows your **Instagram User ID** and lets you generate an **access token**.
 
 ```bash
-# keyword-dm/.env.local
+# openchat/.env.local
 IG_USER_ID=...
 IG_ACCESS_TOKEN=...
 ```
 
-The token lasts **60 days**. `/api/ig/refresh-token` renews it automatically — if you skip wiring up that cron, this stops working in two months with no warning.
+The token lasts **60 days**. Nothing renews it automatically — put a reminder in your calendar. `/api/health` reports how it's doing, and when it expires the automation simply stops answering people with no warning at all.
 
 **Never paste the token or app secret into a chat window.** Either can read and send DMs on your account. Copy them from the dashboard into the file yourself.
 
 ---
 
-## 6.5 You can test WITHOUT going Live — read this before doing any of section 7
+## 6.5 You cannot skip publishing — this was measured, not assumed
 
-Development mode is a **role filter, not a blackout**. Meta's webhooks doc states it directly:
+Meta's docs suggest Development mode is a **role filter**: apps in development
+"can only receive notifications initiated by people who have a role on the app."
+Read that way, adding a tester should make their comments visible without
+publishing.
 
-> "Apps in development mode can only receive test notifications initiated through the app dashboard or notifications initiated by people who have a role on the app."
-> — https://developers.facebook.com/docs/graph-api/webhooks/
+**It does not work.** Tested on a real account:
 
-The same rule governs the read APIs. So in Development mode:
+- post reported `comments_count: 4`
+- `GET /{media-id}/comments` returned `{"data":[]}` — HTTP 200, no error
+- **the app owner's own comment was invisible too**, and they hold every role
+- same result across 10 posts and 4 API versions
+- asking for `comments` as a nested field returned the field **missing entirely**
+  from the response, which is how Meta signals a permission it will not serve
 
-- comments from people **with a role on your app** → visible
-- comments from **everyone else** → silently filtered out, returned as `{"data": []}` with **HTTP 200 and no error**
+Publishing the app fixed it instantly. All comments appeared.
 
-That silent empty array is the trap. Nothing tells you the data is being withheld. It is indistinguishable from a post with no comments.
+So: **do not test comment reading before publishing.** A failure at that point
+tells you nothing, and the usual wrong conclusion is "we need App Review" — a
+multi-week detour you do not need.
 
-**To test the whole pipeline tonight, with no privacy policy, no icon and no Live toggle:**
+If another project's docs tell you Development mode is enough, they are either
+using webhooks (different rules) or they never tested it on a real account.
 
-1. App Dashboard → **App roles → Roles → Add people → Instagram Tester** → the second account's username.
-2. On that account: Instagram → Settings → Apps and websites → **Tester invites** → Accept.
-3. Confirm the status in Roles shows **Active**, not Pending. The account must also be a professional (Business/Creator) account.
-4. Comment your keyword from it, then poll `GET /{media-id}/comments`. It appears.
-
-**Why other projects tell you Live is mandatory:** they use **webhooks**. Instagram's webhooks page requires Live *and* Advanced Access for the `comments` field, and Advanced Access means App Review. This project **polls on a timer** instead, which keeps the whole thing inside Standard Access and sidesteps that entirely. That is the main reason polling was chosen.
-
-Go Live when you want comments from people who *aren't* testers to work — i.e. when you actually launch. Not before you've proven the pipeline.
-
----
-
-## 7. Going Live (only when you want real users' comments to work)
+## 7. Going Live — required, not optional
 
 App dashboard → flip the app from Development to **Live**. Needs a public HTTPS privacy policy URL, a 1024×1024 icon, a category, and a business email.
 
 **Live mode is not App Review.** It's a self-service form, minutes not weeks.
 
-**Do this before your first real test.** Development mode restricts apps to role users, and whether that also blocks *sending* to a stranger is unresolved in Meta's docs. If you test in Dev mode and it fails, you cannot tell whether the cause is the toggle or a genuine permission problem — and the usual conclusion is "I need App Review", which sends you on a multi-week detour you didn't need.
+**Do this before your first real test.** See 6.5 — until the app is Live the comments API hands back nothing at all, with no error to explain why.
 
 You do **not** need App Review to automate your own account. Meta's Standard Access covers apps used by people with roles on them. Advanced Access is only required for accounts you don't own.
 

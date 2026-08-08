@@ -1,12 +1,12 @@
 import { Shell, H2, OPERATOR_CONTACT } from '../_legal/Shell'
 
-export const metadata = { title: 'Terms of Service — keyword-dm' }
+export const metadata = { title: 'Terms of Service — openchat' }
 
 export default function Terms() {
   return (
     <Shell title="Terms of Service" updated="8 August 2026">
       <p>
-        keyword-dm is open-source software that an operator runs themselves to send an automatic
+        openchat is open-source software that an operator runs themselves to send an automatic
         Instagram reply when someone comments a chosen keyword on their own post. These terms cover
         both running the software and receiving a message from it.
       </p>

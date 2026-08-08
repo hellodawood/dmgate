@@ -1,5 +1,5 @@
 {
-  "name": "keyword-dm",
+  "name": "openchat",
   "version": "0.1.0",
   "private": true,
   "description": "Comment a keyword on your Instagram post, get an automatic DM. Self-hosted, no database, no App Review.",

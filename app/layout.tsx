@@ -1,4 +1,4 @@
-export const metadata = { title: 'keyword-dm', description: 'comment a keyword, get a DM' }
+export const metadata = { title: 'openchat', description: 'comment a keyword, get a DM' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
