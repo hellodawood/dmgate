@@ -12,3 +12,4 @@ scripts/.sent.json
 
 *.log
 .DS_Store
+tsconfig.tsbuildinfo
