@@ -20,7 +20,7 @@ export async function GET() {
   const out: Record<string, unknown> = {
     configured: {
       token: Boolean(token),
-      keyword: process.env.KEYWORD || 'resume',
+      keyword: process.env.KEYWORD || 'sendit',
       dmVariants: (process.env.DM_TEXT || '').split('|').filter(Boolean).length || 1,
       replyVariants: (process.env.PUBLIC_REPLIES || '').split('|').filter(Boolean).length || 8,
       quietHoursUTC: process.env.QUIET_HOURS || '1-7',

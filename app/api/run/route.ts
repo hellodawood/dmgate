@@ -24,7 +24,7 @@ export const maxDuration = 60
 const API = 'https://graph.instagram.com/v23.0'
 
 // ------------------------------------------------------------------ config
-const KEYWORD = (process.env.KEYWORD || 'resume').toLowerCase()
+const KEYWORD = (process.env.KEYWORD || 'sendit').toLowerCase()
 
 /**
  * DM variants. Every DM being byte-identical is a fingerprint — people compare

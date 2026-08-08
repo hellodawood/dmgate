@@ -246,7 +246,7 @@ npx vercel env add NEXT_PUBLIC_OPERATOR_EMAIL production
 
 **Ask them for the keyword and the DM text.** Do not invent them.
 
-⚠️ **Push back if the keyword is a common word.** `resume`, `link`, `info` and `guide` get typed by accident, and the person then receives a DM they never asked for. Unsolicited DMs are what actually gets accounts actioned. Suggest something like `resume2` or `sendresume`.
+⚠️ **Push back if the keyword is a common English word.** Words like `link`, `info`, `guide`, `resume` and `send` get typed by accident — the person then receives a DM they never asked for, and unsolicited DMs are what actually gets accounts actioned. Suggest a word nobody types by chance: `sendit`, `gimme`, or the word plus a digit.
 
 ---
 

@@ -8,7 +8,7 @@
 
 /**
  * Comments arrive with mentions, emoji, punctuation and inconsistent case.
- * Strip all of it so "RESUME!!!", "resume 🔥" and "@you resume" all match.
+ * Strip all of it so "SENDIT!!!", "sendit 🔥" and "@you sendit" all match.
  */
 export function normalise(text: string): string {
   return (text || '')
@@ -24,7 +24,7 @@ function escapeRegex(s: string): string {
 }
 
 /**
- * Whole-word only. "resume" must not fire on "resumed", and "link" must not
+ * Whole-word only. "sendit" must not fire on "senditover", and "link" must not
  * fire on "linkedin" — an unsolicited DM is the thing that actually gets
  * accounts actioned.
  */

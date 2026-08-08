@@ -39,7 +39,7 @@ STATE = ROOT / "scripts" / ".sent.json"
 API = "https://graph.instagram.com/v23.0"
 
 # ---------------------------------------------------------------- config
-KEYWORD = "resume"
+KEYWORD = "sendit"
 
 # Public replies, posted under their comment where everyone sees them.
 #
@@ -135,7 +135,7 @@ def normalise(text: str) -> str:
 
 
 def matches(text: str, keyword: str) -> bool:
-    """Whole-word match, so 'resume' does not fire on 'resumed'."""
+    """Whole-word match, so 'sendit' does not fire on 'senditover'."""
     return re.search(rf"(?:^|\s){re.escape(keyword.lower())}(?:\s|$)", normalise(text)) is not None
 
 

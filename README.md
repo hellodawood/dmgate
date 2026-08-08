@@ -5,21 +5,40 @@ Someone comments a word on your Instagram post. They get a DM. That's it.
 Free, self-hosted, and it does **not** need Meta App Review.
 
 ```
-comment "resume"  →  DM: "here you go: yourlink.com"
-                  →  public reply under their comment: "sent it over"
+comment "sendit"  →  DM:           "here you go: yoursite.com"
+                  →  public reply: "sent it over"
 ```
 
-This is the one feature people pay ManyChat $40/month for. It's about 300 lines.
+This is the one feature people pay ManyChat $40/month for. About 300 lines, no database.
 
 ---
 
-## Why this one
+## Set it up by pasting this into Claude
 
-There are other open-source versions. Two things are different here.
+You don't have to read any of this. Clone the repo, open it in Claude Code, and send:
 
-**It documents the setup honestly.** [SETUP.md](SETUP.md) walks every wall Meta puts in front of you, in the order you hit them, with the direct URLs. Including the one that isn't written down anywhere else: in Development mode, Instagram's API returns an **empty comment list with no error at all**. Not a permission error — just silence. That one costs people hours.
+```
+Set up keyword-dm for me.
 
-**It stores nothing.** No database. No copy of anyone's comments. "Have I already replied to this?" is answered by asking Instagram, not by keeping records on people.
+Read AGENTS.md in this repo first and follow it exactly — it has rules about
+how to walk me through this, and I want you to stick to them:
+
+- give me ONE step at a time, then wait for me
+- if I say a screen doesn't look like you described, ask me for a screenshot
+  instead of guessing
+- no jargon. explain anything technical in plain English before you use the word
+- never ask me to paste my access token into the chat
+- run the verification command after each stage instead of assuming it worked
+
+I want people who comment a keyword on my Instagram post to automatically get
+a DM. Ask me for the keyword and the message when you need them.
+
+Start with step 0.
+```
+
+That file exists because the first setup went badly in exactly those four ways. It knows where Meta fails silently and what each cryptic error actually means.
+
+**Doing it by hand instead?** [SETUP.md](SETUP.md) is the human version.
 
 ---
 
@@ -27,8 +46,8 @@ There are other open-source versions. Two things are different here.
 
 | | |
 |---|---|
-| Instagram | a **Professional** account (Business or Creator) — personal accounts are blocked from the API |
-| Facebook | an account, to create the Meta app. Instagram's API is run through Facebook's developer system. |
+| Instagram | a **Professional** account (Business or Creator). Personal accounts are blocked from the API. |
+| Facebook | an account, to create the Meta app. Instagram's API runs through Facebook's developer system. |
 | Hosting | Vercel free tier |
 | Scheduling | GitHub Actions free tier |
 | Money | none |
@@ -38,120 +57,165 @@ There are other open-source versions. Two things are different here.
 
 ---
 
-## Setup
+## The setup, in eight steps
 
-### Using an AI assistant? Point it at [AGENTS.md](AGENTS.md) first.
+1. Instagram → switch to a **Professional** account, set it Public
+2. Register as a Meta developer at `developers.facebook.com/apps` *(separate from having a Facebook account — this is why "Create App" seems not to exist)*
+3. Create an app, type **Business**. On the use case screen, Instagram is **not** among the six featured options — filter to **Business messaging**
+4. Add the Instagram product → **"API setup with Instagram login"**, not the Facebook one
+5. Add the three permissions
+6. Add your account as an **Instagram Tester**, then **accept the invite** at `instagram.com/accounts/manage_access/` → Tester Invites *(this is where `Insufficient Developer Role` comes from)*
+7. Generate an access token
+8. Deploy, then **publish the app** (Development → Live). A form, not a review.
 
-That file is written for the assistant, not for you. It tells it to give you one
-step at a time, to ask for a screenshot instead of guessing, to skip the jargon,
-and exactly where Meta fails with no useful error. It exists because the first
-setup went badly in all four of those ways.
-
-```
-Read AGENTS.md in this repo and set this up for me, following it exactly.
-```
-
-### Doing it yourself?
-
-**Read [SETUP.md](SETUP.md).** It's the actual guide. Short version:
-
-1. Instagram → switch to a Professional account
-2. Create a Meta app (type: **Business**)
-3. Add the Instagram product → **"API setup with Instagram login"** (not the Facebook one)
-4. Add the three permissions, add your account as an Instagram Tester, **accept the invite on Instagram**
-5. Generate a token
-6. Deploy this repo to Vercel, set the environment variables below
-7. **Publish the app** (Development → Live). This is a form, not a review.
-8. Add the two GitHub secrets so the schedule runs
-
-Step 4 is where everyone gets `Insufficient Developer Role`, and step 7 is where everyone gets an empty comment list. Both are covered in detail.
+Steps 6 and 8 are where everyone gets stuck. Both are covered in detail in [SETUP.md](SETUP.md).
 
 ---
 
-## Configuration
+## Keywords
 
-Environment variables, set in Vercel:
+Set with `KEYWORD`. Matching is **whole-word and case-insensitive**, after stripping mentions, emoji and punctuation.
 
-| variable | required | what it does |
+| someone comments | fires? | why |
 |---|---|---|
-| `IG_ACCESS_TOKEN` | **yes** | from the Meta dashboard. Expires every 60 days. |
-| `KEYWORD` | | the word to watch for. Default `resume`. |
-| `DM_TEXT` | | the DM. Separate variants with `\|`. |
-| `PUBLIC_REPLIES` | | replies posted under the comment, separated by `\|`. |
-| `CRON_SECRET` | | any random string. Stops strangers triggering your automation. |
-| `QUIET_HOURS` | | UTC hours to stay silent, e.g. `1-7`. `off` to disable. |
-| `MIN_COMMENT_AGE_SECONDS` | | wait this long before replying. Default 45. |
-| `MAX_SENDS_PER_RUN` | | default 12. |
-| `POSTS_TO_SCAN` | | how many recent posts to watch. Default 2. |
-| `NEXT_PUBLIC_OPERATOR_EMAIL` | | contact shown on your privacy/terms pages. |
+| `sendit` | ✅ | |
+| `SENDIT` / `SeNdIt` | ✅ | case-insensitive |
+| `sendit!!!` | ✅ | punctuation stripped |
+| `sendit 🔥🔥` | ✅ | emoji stripped |
+| `@you sendit` | ✅ | mentions stripped first |
+| `yo send me sendit please` | ✅ | matches inside a sentence |
+| `senditover` | ❌ | whole-word only |
+| `send` | ❌ | not the keyword |
 
-Multiple variants, so replies aren't identical every time:
+**Pick a word nobody types by accident.** `link`, `info`, `guide`, `resume` and `send` all get typed in normal conversation — and that person then gets a DM they never asked for. Unsolicited DMs are the thing that actually gets accounts actioned. `sendit`, `gimme`, or your word plus a digit can't happen by chance.
 
-```
+---
+
+## Messages
+
+Both take multiple variants separated by `|`. One is picked per commenter, stably — the same comment always gets the same variant, so a retry can't post a second different reply.
+
+```bash
 DM_TEXT="here you go: yoursite.com|sent! here it is: yoursite.com|all yours: yoursite.com"
-PUBLIC_REPLIES="sent it over|check dms|just dm'd you|in your inbox"
+PUBLIC_REPLIES="sent it over|check dms|just dm'd you|check your inbox|sent it"
 ```
+
+**Why variants matter:** Instagram treats repeated identical comments as spam. Post the same public reply 200 times under one reel and it starts hiding them, or you get "action blocked."
+
+The **DM** is private — nobody sees anyone else's. The **public reply** sits under their comment where everyone sees it, and doubles as proof the thing works.
+
+Message limit is **1000 bytes**, not characters. Emoji cost 4 each. Oversized variants are rejected at startup rather than failing on every send.
+
+---
+
+## Timings and limits
+
+Every default here exists to stop it looking like a machine. Meta flags *behaviour*, not just rule-breaking.
+
+| setting | default | what it does |
+|---|---|---|
+| `GAP_MIN_MS` / `GAP_MAX_MS` | 2500 / 9000 | random gap between sends. A fixed interval is a machine signature. |
+| `MIN_COMMENT_AGE_SECONDS` | 45 | won't answer a comment younger than this. Replying in 2 seconds every time is not human. |
+| `QUIET_HOURS` | `1-7` (UTC) | silent overnight. Nobody answers DMs at a steady clip at 4am. `off` to disable. |
+| `MAX_SENDS_PER_RUN` | 12 | in practice the 45s time budget binds first, at ~6 |
+| `POSTS_TO_SCAN` | 2 | how many recent posts to watch |
+| `MAX_COMMENT_PAGES` | 8 | pagination depth — 8 × 50 = 400 comments per post per run |
+
+**Throughput:** roughly 6 sends per run. At a 5-minute schedule that's ~70/hour; at 1 minute, ~360/hour. Meta's ceiling is 750/hour, so there's headroom either way.
+
+**A 3,000-comment reel over 48 hours** works out at ~62 comments arriving per hour — comfortably slower than it processes, so no backlog ever forms. Only a sharp spike (say 500 in the first hour) creates a short queue, and even then everyone is served well inside Meta's 7-day reply window.
+
+Also built in:
+
+- **one DM per person per run** — someone impatiently commenting three times gets one reply, not three
+- **stops the whole run** on a rate-limit or permission error rather than hammering the same failure
+- **skips comments older than 7 days** — Meta refuses those anyway
+
+---
+
+## Configuration reference
+
+| variable | default | |
+|---|---|---|
+| `IG_ACCESS_TOKEN` | — | **required.** From the Meta dashboard. Expires every 60 days. |
+| `KEYWORD` | `sendit` | the word to watch for |
+| `DM_TEXT` | — | the DM. Variants separated by `\|`. |
+| `PUBLIC_REPLIES` | 6 built in | replies under the comment, separated by `\|` |
+| `CRON_SECRET` | — | any random string. Stops strangers triggering your automation. |
+| `QUIET_HOURS` | `1-7` | UTC hours to stay silent. `off` disables. |
+| `MIN_COMMENT_AGE_SECONDS` | `45` | |
+| `GAP_MIN_MS` / `GAP_MAX_MS` | `2500` / `9000` | |
+| `MAX_SENDS_PER_RUN` | `12` | |
+| `POSTS_TO_SCAN` | `2` | |
+| `MAX_COMMENT_PAGES` | `8` | |
+| `DRY_RUN` | `false` | `true` matches and logs without ever sending |
+| `NEXT_PUBLIC_OPERATOR_EMAIL` | — | contact shown on your privacy/terms pages |
 
 ---
 
 ## Endpoints
 
-| route | what it's for |
+| route | |
 |---|---|
-| `/api/run` | does the work. Called by the schedule. Needs `x-cron-secret`. |
+| `/api/run` | does the work. Needs the `x-cron-secret` header. |
 | `/api/run?dry=1` | **dry run** — shows what it would send, sends nothing |
 | `/api/health` | is it alive? Catches an expired token and Development mode. |
-| `/privacy` `/terms` `/data-deletion` | the three legal pages Meta demands before you can publish |
+| `/privacy` `/terms` `/data-deletion` | the three legal pages Meta requires before you can publish |
 
-Those legal pages ship as part of the app on purpose: deploying satisfies Meta's publish requirements, so you never have to go and generate a privacy policy somewhere.
+Those legal pages ship as routes on purpose: deploying satisfies Meta's publish requirements, so you never have to go generate a privacy policy somewhere and host it.
 
 **Always dry-run first.** Meta allows exactly one private reply per comment, ever. A typo can't be taken back.
 
 ---
 
-## The things worth knowing
+## The schedule
 
-Each of these cost real time to find out.
+The app does nothing on its own — something has to call `/api/run`. A GitHub Action is included at `.github/workflows/run.yml`.
 
-**You cannot cold-DM a commenter.** Having their user ID from the comment doesn't entitle you to message them. Commenting does not open a messaging window — nor does liking, following, or viewing a story. The only route is a **private reply** addressed to the `comment_id`. One per comment, within 7 days.
+Add two secrets under repo Settings → Secrets and variables → Actions:
 
-**That private reply doesn't open a window either.** They have to act on it before you can send anything else. This is why creators put a button in the first message — a tap opens the 24-hour window. It isn't decoration, it's the mechanism.
+```
+RUN_URL       https://your-app.vercel.app/api/run
+CRON_SECRET   the same value you set in Vercel
+```
 
-**Delivery depends on whether they follow you.** Followers get it in their Inbox. Non-followers get it in Requests, where most people never look. That's why you see "must be following" in captions — it's a platform constraint, not a growth hack.
+Runs every 5 minutes, plus a manual **Run** button in the Actions tab.
 
-**The permission is `manage_comments`, not `manage_messages`.** Counterintuitive, and the thing people get wrong.
-
-**In Development mode the comments API returns `{"data":[]}` with HTTP 200.** No error. No warning. Indistinguishable from a post with no comments. Publish the app and they appear. This is the single most expensive thing to discover on your own.
-
-**1000 BYTES, not characters.** Emoji cost 4 each.
-
-**Instagram flags repeated identical comments as spam.** Post the same public reply 200 times and it starts hiding them. Rotate variants.
-
-**The public reply is load-bearing.** It's how this remembers who it already answered. Skip it and the same comment gets retried forever, eventually starving new commenters. This was a real bug in this repo — throttling replies to 1-in-3 quietly broke dedupe.
-
-**Instagram only returns ~25 comments per page.** Without pagination a viral post silently serves the first 25 people and ignores everyone else.
+**If you're not posting right now, don't turn it on.** It would wake up hundreds of times a day and find nothing. Switch it on the day you post, or just use the Run button while a reel is live. That's also the safer option — nothing runs unattended.
 
 ---
 
-## Not getting your account actioned
+## Things that cost real time to find out
 
-The mechanism is sanctioned — this is Meta's official API and their documented endpoint. What gets people in trouble is behaviour.
+**You cannot cold-DM a commenter.** Having their user ID from the comment doesn't entitle you to message them. Commenting does not open a messaging window — nor does liking, following, or viewing a story. The only route is a **private reply** addressed to the `comment_id`. One per comment, within 7 days.
 
-Built in:
+**That private reply doesn't open a window either.** They have to act on it before you can send anything else. This is why creators put a button in the first message — a tap opens the 24-hour window. It's the mechanism, not decoration.
 
-- randomised gaps between sends, not a fixed interval
-- won't reply to a comment younger than 45 seconds
-- quiet hours overnight
-- rotating reply and DM variants
-- one DM per person per run, however many times they comment
-- stops the run entirely on a rate-limit or permission error
-- default caps well under Meta's 750/hour
+**Delivery depends on whether they follow you.** Followers get it in their Inbox. Non-followers get it in Requests, where most people never look. That's why captions say "must be following" — a platform constraint, not a growth hack.
+
+**The permission is `manage_comments`, not `manage_messages`.** Counterintuitive, and the thing people get wrong.
+
+**In Development mode the comments API returns `{"data":[]}` with HTTP 200.** No error. No warning. Indistinguishable from a post with no comments — even your own comments are invisible. Publish the app and they appear. This is the single most expensive thing to discover on your own, and it's documented nowhere else.
+
+**Instagram only returns ~25 comments per page.** Without pagination a viral post silently serves the first 25 people and ignores everyone else.
+
+**The public reply is load-bearing.** It's how this remembers who it already answered — there's no database. Skip it and the same comment gets retried forever, draining the time budget and eventually starving new commenters. This was a real bug here: throttling replies to 1-in-3 quietly broke dedupe.
+
+**The token expires after 60 days.** Nothing warns you. It just stops answering people. `/api/health` reports it.
+
+---
+
+## Staying out of trouble
+
+The mechanism is sanctioned — Meta's official API, their documented endpoint, permissions you granted yourself. What gets people actioned is behaviour.
+
+Handled for you: randomised gaps, no instant replies, quiet hours, rotating variants, one DM per person, hard stop on rate-limit errors, caps well under Meta's ceiling.
 
 Up to you:
 
-- **Pick a keyword nobody types by accident.** `resume` is a real word — "just updated my resume" gets an unsolicited DM. `resume2` can't happen by accident. Unsolicited DMs are the thing that actually gets accounts actioned.
-- Send what you promised, nothing else. No follow-up drip.
-- Don't raise the caps because you can.
+- **pick a keyword nobody types by accident** — this is the big one
+- send what you promised, nothing else. No follow-up drip sequences.
+- don't raise the caps because you can
 
 ---
 
@@ -164,7 +228,7 @@ npm run verify    # typecheck + tests
 npm run dev
 ```
 
-There's also `scripts/reply.py` — a standalone version with no hosting and no deploy, for testing the whole flow from your laptop before you commit to any of this.
+`scripts/reply.py` is a standalone version — no hosting, no deploy — for testing the whole flow from your laptop before committing to any of this.
 
 ---
 
@@ -172,4 +236,4 @@ There's also `scripts/reply.py` — a standalone version with no hosting and no 
 
 MIT. See [LICENSE](LICENSE).
 
-Public posts only, on an account you own. This uses Meta's official API with permissions you grant yourself. It doesn't scrape, doesn't log in as you, and doesn't touch accounts you don't control.
+Public posts only, on an account you own. Uses Meta's official API with permissions you grant yourself. Doesn't scrape, doesn't log in as you, doesn't touch accounts you don't control.

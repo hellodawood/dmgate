@@ -10,24 +10,24 @@ import {
 
 describe('normalise', () => {
   it('lowercases', () => {
-    expect(normalise('RESUME')).toBe('resume')
-    expect(normalise('ReSuMe')).toBe('resume')
+    expect(normalise('SENDIT')).toBe('sendit')
+    expect(normalise('SeNdIt')).toBe('sendit')
   })
 
   it('strips punctuation', () => {
-    expect(normalise('resume!!!')).toBe('resume')
+    expect(normalise('sendit!!!')).toBe('sendit')
   })
 
   it('strips emoji', () => {
-    expect(normalise('resume 🔥🔥')).toBe('resume')
+    expect(normalise('sendit 🔥🔥')).toBe('sendit')
   })
 
   it('drops mentions, so they are never mistaken for the keyword', () => {
-    expect(normalise('@someuser resume')).toBe('resume')
+    expect(normalise('@someuser sendit')).toBe('sendit')
   })
 
   it('collapses whitespace', () => {
-    expect(normalise('  resume   please  ')).toBe('resume please')
+    expect(normalise('  sendit   please  ')).toBe('sendit please')
   })
 
   it('survives empty and missing input rather than throwing mid-run', () => {
@@ -38,32 +38,32 @@ describe('normalise', () => {
 
 describe('matchesKeyword', () => {
   it('matches a bare keyword', () => {
-    expect(matchesKeyword('resume', 'resume')).toBe(true)
+    expect(matchesKeyword('sendit', 'sendit')).toBe(true)
   })
 
   it('matches inside a sentence', () => {
-    expect(matchesKeyword('yo send me resume please', 'resume')).toBe(true)
+    expect(matchesKeyword('yo send me sendit please', 'sendit')).toBe(true)
   })
 
   it('matches regardless of case, punctuation and emoji', () => {
-    expect(matchesKeyword('RESUME!!!', 'resume')).toBe(true)
-    expect(matchesKeyword('Resume 🔥', 'resume')).toBe(true)
+    expect(matchesKeyword('SENDIT!!!', 'sendit')).toBe(true)
+    expect(matchesKeyword('Sendit 🔥', 'sendit')).toBe(true)
   })
 
   it('matches when the comment is a mention plus the keyword', () => {
-    expect(matchesKeyword('@someone resume', 'resume')).toBe(true)
+    expect(matchesKeyword('@someone sendit', 'sendit')).toBe(true)
   })
 
   it('does NOT match a longer word containing it', () => {
     // The whole point of whole-word matching. An unsolicited DM is the thing
-    // that actually gets accounts actioned.
-    expect(matchesKeyword('i resumed my subscription', 'resume')).toBe(false)
-    expect(matchesKeyword('updated my resumes', 'resume')).toBe(false)
+    // that actually gets accounts actioned, so a near-miss must not fire.
+    expect(matchesKeyword('i senditover already', 'sendit')).toBe(false)
     expect(matchesKeyword('check my linkedin', 'link')).toBe(false)
+    expect(matchesKeyword('i resumed my subscription', 'resume')).toBe(false)
   })
 
   it('does not match an absent keyword', () => {
-    expect(matchesKeyword('great video', 'resume')).toBe(false)
+    expect(matchesKeyword('great video', 'sendit')).toBe(false)
   })
 
   it('an empty keyword never matches anything', () => {
@@ -72,13 +72,13 @@ describe('matchesKeyword', () => {
     expect(matchesKeyword('anything at all', '   ')).toBe(false)
   })
 
-  it('a keyword with regex characters is treated as literal text', () => {
+  it('a keyword containing regex characters is treated as literal text', () => {
     expect(matchesKeyword('send me a+b', 'a+b')).toBe(true)
     expect(matchesKeyword('send me aaab', 'a+b')).toBe(false)
   })
 
-  it('still matches a keyword written with punctuation or caps', () => {
-    expect(matchesKeyword('resume', 'RESUME!')).toBe(true)
+  it('a keyword written with caps or punctuation still works', () => {
+    expect(matchesKeyword('sendit', 'SENDIT!')).toBe(true)
   })
 })
 
@@ -88,7 +88,7 @@ describe('message limits', () => {
     expect(messageByteLength('🔥')).toBe(4)
   })
 
-  it('rejects a message that is under 1000 chars but over 1000 bytes', () => {
+  it('rejects a message under 1000 chars but over 1000 bytes', () => {
     const emoji = '🔥'.repeat(251) // 1004 bytes, 502 chars
     expect(emoji.length).toBeLessThan(1000)
     expect(fitsInMessage(emoji)).toBe(false)
