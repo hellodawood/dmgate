@@ -22,7 +22,7 @@ export function Shell({ title, updated, children }: { title: string; updated: st
       }}
     >
       <h1 style={{ fontSize: '1.6rem', marginBottom: '.25rem' }}>{title}</h1>
-      <p style={{ color: '#777', marginTop: 0 }}>openchat — last updated {updated}</p>
+      <p style={{ color: '#777', marginTop: 0 }}>dmgate — last updated {updated}</p>
       {children}
       <hr style={{ margin: '3rem 0 1rem', border: 0, borderTop: '1px solid #e5e5e5' }} />
       <p style={{ fontSize: '.85rem', color: '#888' }}>

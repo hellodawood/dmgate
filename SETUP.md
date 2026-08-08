@@ -122,7 +122,7 @@ Now go back and click **Add account** again. It works.
 Section 2 now shows your **Instagram User ID** and lets you generate an **access token**.
 
 ```bash
-# openchat/.env.local
+# dmgate/.env.local
 IG_USER_ID=...
 IG_ACCESS_TOKEN=...
 ```

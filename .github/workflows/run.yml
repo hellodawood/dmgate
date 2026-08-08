@@ -12,7 +12,7 @@
 # they are busy. That is fine here: Instagram allows a reply up to 7 days after
 # the comment, so a few minutes costs nothing.
 
-name: openchat
+name: dmgate
 
 on:
   schedule:
@@ -20,7 +20,7 @@ on:
   workflow_dispatch:        # lets you press Run manually from the Actions tab
 
 concurrency:
-  group: openchat         # never let two runs overlap and double-send
+  group: dmgate         # never let two runs overlap and double-send
   cancel-in-progress: false
 
 jobs:

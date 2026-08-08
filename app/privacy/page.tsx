@@ -1,12 +1,12 @@
 import { Shell, H2, OPERATOR_CONTACT } from '../_legal/Shell'
 
-export const metadata = { title: 'Privacy Policy — openchat' }
+export const metadata = { title: 'Privacy Policy — dmgate' }
 
 export default function Privacy() {
   return (
     <Shell title="Privacy Policy" updated="8 August 2026">
       <p>
-        openchat is a self-hosted tool that sends an automatic Instagram reply when someone
+        dmgate is a self-hosted tool that sends an automatic Instagram reply when someone
         comments a chosen keyword on the operator&apos;s own post. Each operator runs their own
         private copy connected to their own Instagram account. There is no shared service and no
         central provider.

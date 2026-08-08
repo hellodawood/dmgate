@@ -1,6 +1,6 @@
 import { Shell, H2, OPERATOR_CONTACT } from '../_legal/Shell'
 
-export const metadata = { title: 'Data Deletion — openchat' }
+export const metadata = { title: 'Data Deletion — dmgate' }
 
 export default function DataDeletion() {
   return (

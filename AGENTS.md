@@ -1,6 +1,6 @@
 # Instructions for the AI assistant doing this setup
 
-**You are being asked to set up openchat for someone. Read this whole file first, then follow it in order.**
+**You are being asked to set up dmgate for someone. Read this whole file first, then follow it in order.**
 
 This was written after watching a real setup go badly. Every rule below exists because ignoring it cost someone hours. The user is not the problem — the assistant guessing, batching steps, and using jargon is the problem.
 

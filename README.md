@@ -1,4 +1,4 @@
-# openchat
+# dmgate
 
 Someone comments a word on your Instagram post. They get a DM. That's it.
 
@@ -34,7 +34,7 @@ Meta screens one at a time, and do the deploy for you at the right moment.
 Clone the repo, open it in Claude Code, and send:
 
 ```
-Set up openchat for me.
+Set up dmgate for me.
 
 Read AGENTS.md in this repo first and follow it exactly — it has rules about
 how to walk me through this, and I want you to stick to them:
@@ -281,7 +281,7 @@ Only if you have no assistant and don't want to touch a command line. Get your
 Meta token first — this asks for it up front — then follow [SETUP.md](SETUP.md)
 for everything else.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYOUR_USERNAME%2Fopenchat&env=IG_ACCESS_TOKEN,KEYWORD,DM_TEXT,CRON_SECRET,NEXT_PUBLIC_OPERATOR_EMAIL&envDescription=Instagram%20token%20from%20the%20Meta%20dashboard%2C%20plus%20your%20keyword%20and%20message&project-name=openchat&repository-name=openchat)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYOUR_USERNAME%2Fdmgate&env=IG_ACCESS_TOKEN,KEYWORD,DM_TEXT,CRON_SECRET,NEXT_PUBLIC_OPERATOR_EMAIL&envDescription=Instagram%20token%20from%20the%20Meta%20dashboard%2C%20plus%20your%20keyword%20and%20message&project-name=dmgate&repository-name=dmgate)
 
 It only saves you the deploy, which is the easy part. It does nothing for the
 Meta dashboard, which is where the actual work is.
