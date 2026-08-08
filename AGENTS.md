@@ -351,3 +351,157 @@ Tell them these, because each one bites later:
 - **The token expires in 60 days.** `/api/health` reports it. Nothing else warns you — it just quietly stops answering people.
 - **Non-followers get the DM in their Requests folder**, where most people never look. That's a platform rule, not a bug, and it's why creators write "must be following" in captions.
 - **Only send what you promised.** No follow-up sequences. The whole safety of this rests on people having asked.
+
+---
+
+# Appendix — prompts for a browser agent
+
+If the user has a browser-driving assistant (Claude in Chrome, or similar), the
+Meta dashboard steps can be driven directly rather than described. These are
+written to be pasted straight into that assistant's sidebar, in the window where
+the user is already signed in.
+
+Give them **one at a time**, matched to the step they are on. Do not paste all
+three at once.
+
+The guardrails at the bottom of each are not optional. A browser agent that
+accepts terms or reads a token aloud creates a problem you cannot undo.
+
+---
+
+## A. Create the app and get to the token screen — steps 3 to 5
+
+```
+You are driving my Chrome. I'm signed in at developers.facebook.com.
+
+Goal: create a Meta app that can read comments on MY OWN Instagram account and
+send a private reply DM. Only my own account, so no App Review is needed.
+
+Do this:
+
+1. Click Create App. Ask me for a name if I haven't given you one.
+2. On the "Use cases" step, IGNORE the six Featured options — Instagram is not
+   among them. In the left filter click "Business messaging", or "All" if that
+   doesn't show it, and select the Instagram messages-and-comments use case.
+   DO NOT pick "Authenticate and request data from users with Facebook Login".
+   It looks correct and it is the wrong path — it pulls in a Facebook Page
+   requirement and different permissions.
+3. App type must be Business. Skip the Business portfolio step, I don't need one.
+4. Finish creating the app. Tell me the App ID.
+5. Add the Instagram product. When offered a setup choice, pick
+   "API setup with Instagram login" — NOT the Facebook login option.
+   You're on the right page if there's a line near the top about switching to
+   Facebook login for hashtags and insights.
+6. In section "1. Add required messaging permissions", click
+   "Add all required permissions". Confirm these three are listed:
+      instagram_business_basic
+      instagram_business_manage_comments
+      instagram_business_manage_messages
+7. Stop there and tell me what section 2 looks like.
+
+Rules:
+- Stop and ask me before accepting any terms or agreements.
+- Don't enter any passwords.
+- Don't click "Submit for review" — I don't need App Review.
+- Don't start Business Verification.
+- If a step fails, screenshot it and tell me what the error says. Don't guess.
+```
+
+---
+
+## B. Fix `Insufficient Developer Role` — step 6
+
+Nearly everyone hits this. Give this prompt the moment they report the error.
+
+```
+You are driving my Chrome. I'm on the Meta app dashboard, signed in.
+
+I clicked "Add account" in section 2 and Instagram redirected me to an error
+page saying:
+
+    Insufficient Developer Role: Insufficient developer role
+
+My Instagram IS already a Professional account, so that is not the cause. The
+cause is that my Instagram account is not attached to this app as a tester yet.
+
+Do this:
+
+1. In the left sidebar find "App roles" / "Roles" (it may be under App settings).
+   Open it.
+2. Find the "Instagram Testers" section and add my Instagram username. Ask me
+   for the username if you don't have it.
+3. Then tell me clearly that I now have to ACCEPT the invite myself, and give me
+   this exact link, because the in-app menu path moves between versions:
+       https://www.instagram.com/accounts/manage_access/
+   The invite is under the "Tester Invites" tab. Wait for me to confirm I've
+   accepted before you continue.
+4. Once I confirm, go back to the Instagram API setup page and click
+   "Add account" again in section 2.
+5. I'll get an Instagram permission screen. Tell me to click Allow — do not
+   click it yourself.
+6. When it succeeds, tell me the Instagram User ID shown in section 2, and which
+   button reveals the access token.
+
+Rules:
+- DO NOT paste the access token or app secret into this chat. Just tell me where
+  to click; I'll copy it myself.
+- Don't accept terms on my behalf. Stop and ask.
+- Don't enter passwords.
+```
+
+---
+
+## C. Publish the app — step 9
+
+Only after the deploy, because it needs those three URLs to exist.
+
+```
+You are driving my Chrome. I'm on my Meta app dashboard, signed in.
+
+My app is in Development mode and I need it Live. This is NOT App Review — it's
+a settings form I can submit myself.
+
+Why it matters: in Development mode Instagram's API returns an empty comment
+list with HTTP 200 and no error at all, so nothing works and nothing tells you
+why. Publishing fixes it.
+
+Go to Settings > Basic and fill in:
+
+  Privacy Policy URL:   https://MY-APP.vercel.app/privacy
+  Terms of Service URL: https://MY-APP.vercel.app/terms
+  User Data Deletion:   https://MY-APP.vercel.app/data-deletion
+  Contact Email:        (ask me)
+  Category:             Business
+  App Icon:             a 1024x1024 image — ask me to upload it if you can't
+                        reach local files
+
+  If there's an "App Purpose" field: "Automates replies to comments on my own
+  Instagram account."
+
+Then Save Changes, find the Development -> Live toggle at the top of the
+dashboard (or a "Go live" panel in the sidebar), and switch it to Live.
+
+If it refuses, it will list what's still missing. Tell me each item word for
+word rather than guessing at a fix.
+
+Rules:
+- DO NOT click "Submit for review". App Review takes weeks and I don't need it.
+- DO NOT start Business Verification.
+- Stop and ask before accepting any new terms.
+- Don't enter passwords.
+- Don't touch or regenerate any access token.
+
+When you're done tell me: does the dashboard say Live, what you changed, and
+anything it still complains about.
+```
+
+Replace `MY-APP` with their actual Vercel domain before handing this over.
+
+### After C, verify it worked
+
+```bash
+curl -s "https://their-app.vercel.app/api/health"
+```
+
+`commentsReadable: true` means publishing took effect. If it's `false`, the app
+is still in Development mode — do not move on.

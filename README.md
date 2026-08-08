@@ -56,6 +56,11 @@ That file exists because the first setup went badly in exactly those four ways.
 It knows where Meta fails silently, what each cryptic error means, and the order
 to do things in — including why deploying early is a waste of time.
 
+**Using a browser-driving assistant** (Claude in Chrome and similar)? The
+appendix at the end of [AGENTS.md](AGENTS.md) has three ready-to-paste prompts
+that drive Meta's dashboard directly — creating the app, fixing the
+`Insufficient Developer Role` error, and publishing.
+
 ### No assistant?
 
 **[SETUP.md](SETUP.md)** is the same guide written for a human to read. It's
