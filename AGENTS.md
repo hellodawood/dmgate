@@ -45,6 +45,40 @@ After each milestone there is a check below. Run it. Do not say "that should wor
 
 ---
 
+## The order — follow it exactly, do not skip ahead
+
+Do NOT start by deploying. The deploy is step 8, and doing it early means you
+have nothing useful to show and the user is left holding a half-configured Meta
+app they do not understand.
+
+```
+ 1. Instagram -> Professional account          (them)
+ 2. Register as a Meta developer               (them)
+ 3. Create the app                             (them, you guide)
+ 4. Add the Instagram product                  (them, you guide)
+ 5. Add the three permissions                  (them, you guide)
+ 6. Tester role: invite + accept               (them, expect an error here)
+ 7. Generate the token                         (them, into a file, not the chat)
+     ✅ verify the token works
+ 8. Deploy                                     (YOU can do this)
+     -> this is what creates the three legal URLs step 9 needs
+ 9. Publish the app, Development -> Live       (them, using those URLs)
+     ✅ verify comments are now readable
+10. Dry run, then a real send                  (YOU)
+11. The schedule                               (only if they are posting soon)
+```
+
+**Why deploy sits at 8 and not earlier:** publishing needs a live privacy policy,
+terms and data-deletion URL. This repo serves those as pages, so deploying is
+what brings them into existence. Deploy any earlier and it is busywork with
+nothing to connect to.
+
+**Why publishing is not optional and cannot be deferred:** until the app is Live,
+Instagram returns an empty comment list with no error, and nothing works. See
+step 9.
+
+---
+
 ## What you cannot do for them
 
 Be upfront about this at the start so they are not surprised:
@@ -186,7 +220,31 @@ Should return their username. If it fails, the token is wrong — do not proceed
 
 ---
 
-## Step 8 — publish the app (do NOT skip or defer this)
+## Step 8 — deploy
+
+```bash
+npm install
+npx vercel deploy --prod
+```
+
+Then set the environment variables. You can do this for them:
+
+```bash
+npx vercel env add IG_ACCESS_TOKEN production
+npx vercel env add KEYWORD production
+npx vercel env add DM_TEXT production
+npx vercel env add PUBLIC_REPLIES production
+npx vercel env add CRON_SECRET production          # any random string
+npx vercel env add NEXT_PUBLIC_OPERATOR_EMAIL production
+```
+
+**Ask them for the keyword and the DM text.** Do not invent them.
+
+⚠️ **Push back if the keyword is a common English word.** Words like `link`, `info`, `guide`, `resume` and `send` get typed by accident — the person then receives a DM they never asked for, and unsolicited DMs are what actually gets accounts actioned. Suggest a word nobody types by chance: `sendit`, `gimme`, or the word plus a digit.
+
+---
+
+## Step 9 — publish the app (do NOT skip or defer this)
 
 This is where the reference setup lost hours. **Read this carefully.**
 
@@ -214,7 +272,7 @@ https://<their-app>.vercel.app/terms
 https://<their-app>.vercel.app/data-deletion
 ```
 
-So deploy first (step 9), then come back and publish. There is a 1024×1024 icon at `brand/icon-1024.png` in this repo they can upload. Category: Business.
+You already deployed in step 8, so those URLs exist — give them the real ones with their own domain filled in. There is a 1024×1024 icon at `brand/icon-1024.png` in this repo they can upload. Category: Business.
 
 ### ✅ Verify publishing worked
 
@@ -223,30 +281,6 @@ curl -s "https://<their-app>.vercel.app/api/health"
 ```
 
 `commentsReadable: true` means it worked. `false` means the app is still in Development mode — do not move on until this is true.
-
----
-
-## Step 9 — deploy
-
-```bash
-npm install
-npx vercel deploy --prod
-```
-
-Then set the environment variables. You can do this for them:
-
-```bash
-npx vercel env add IG_ACCESS_TOKEN production
-npx vercel env add KEYWORD production
-npx vercel env add DM_TEXT production
-npx vercel env add PUBLIC_REPLIES production
-npx vercel env add CRON_SECRET production          # any random string
-npx vercel env add NEXT_PUBLIC_OPERATOR_EMAIL production
-```
-
-**Ask them for the keyword and the DM text.** Do not invent them.
-
-⚠️ **Push back if the keyword is a common English word.** Words like `link`, `info`, `guide`, `resume` and `send` get typed by accident — the person then receives a DM they never asked for, and unsolicited DMs are what actually gets accounts actioned. Suggest a word nobody types by chance: `sendit`, `gimme`, or the word plus a digit.
 
 ---
 
