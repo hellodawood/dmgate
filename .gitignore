@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+
+# secrets — never commit
+.env*
+!.env.example
+.vercel
+
+# local run state, contains commenter ids
+scripts/.sent.json
+
+*.log
+.DS_Store

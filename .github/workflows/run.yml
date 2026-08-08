@@ -1,0 +1,44 @@
+# The alarm clock.
+#
+# The app does nothing on its own — it only acts when something calls its /api/run
+# URL. This wakes it up on a schedule. Free, runs on GitHub's machines, needs
+# nothing running on your computer.
+#
+# Set these two under: repo Settings > Secrets and variables > Actions
+#   RUN_URL       https://your-app.vercel.app/api/run
+#   CRON_SECRET   the same value you set in Vercel
+#
+# GitHub's minimum interval is 5 minutes, and it can run a few minutes late when
+# they are busy. That is fine here: Instagram allows a reply up to 7 days after
+# the comment, so a few minutes costs nothing.
+
+name: keyword-dm
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:        # lets you press Run manually from the Actions tab
+
+concurrency:
+  group: keyword-dm         # never let two runs overlap and double-send
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Poke the automation
+        run: |
+          if [ -z "${{ secrets.RUN_URL }}" ]; then
+            echo "RUN_URL secret is not set — nothing to call."
+            exit 1
+          fi
+          CODE=$(curl -s -o /tmp/out.json -w "%{http_code}" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.RUN_URL }}")
+          echo "HTTP $CODE"
+          cat /tmp/out.json
+          echo
+          # A non-2xx means the automation is broken, not that nobody commented.
+          # Fail loudly so GitHub emails you instead of it dying quietly.
+          [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ]
