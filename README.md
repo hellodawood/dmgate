@@ -11,6 +11,15 @@ comment "sendit"  →  DM:           "here you go: yoursite.com"
 
 This is the one feature people pay ManyChat $40/month for. About 300 lines, no database.
 
+> ### 👉 Don't set this up by hand. Hand the whole repo to your AI assistant.
+>
+> Clone it, open it in Claude Code (or paste it into Claude / Cursor / whatever
+> you use), and tell it to read **[AGENTS.md](AGENTS.md)** and do everything.
+>
+> That file is written for the assistant, not for you. It knows the four places
+> Meta fails with no error message, what each one actually means, and the order
+> to do things in. Setting this up by reading docs yourself is the slow path.
+
 ---
 
 ## Recommended: let Claude do it
@@ -47,17 +56,10 @@ That file exists because the first setup went badly in exactly those four ways.
 It knows where Meta fails silently, what each cryptic error means, and the order
 to do things in — including why deploying early is a waste of time.
 
-### No assistant? Two fallbacks
+### No assistant?
 
-**[SETUP.md](SETUP.md)** is the same guide written for a human to read.
-
-Or skip the terminal entirely with this, then follow SETUP.md for the Meta parts:
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYOUR_USERNAME%2Fkeyword-dm&env=IG_ACCESS_TOKEN,KEYWORD,DM_TEXT,CRON_SECRET,NEXT_PUBLIC_OPERATOR_EMAIL&envDescription=Instagram%20token%20from%20the%20Meta%20dashboard%2C%20plus%20your%20keyword%20and%20message&project-name=keyword-dm&repository-name=keyword-dm)
-
-It copies the repo to your GitHub and asks for your token and keyword in a web
-form. Note you'll want your Meta token **before** clicking it, since it asks for
-that up front — which is exactly why the assistant route is smoother.
+**[SETUP.md](SETUP.md)** is the same guide written for a human to read. It's
+longer and slower, but it gets you there.
 
 ---
 
@@ -265,6 +267,19 @@ npm run dev
 ```
 
 `scripts/reply.py` is a standalone version — no hosting, no deploy — for testing the whole flow from your laptop before committing to any of this.
+
+---
+
+## Deploying without a terminal
+
+Only if you have no assistant and don't want to touch a command line. Get your
+Meta token first — this asks for it up front — then follow [SETUP.md](SETUP.md)
+for everything else.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYOUR_USERNAME%2Fkeyword-dm&env=IG_ACCESS_TOKEN,KEYWORD,DM_TEXT,CRON_SECRET,NEXT_PUBLIC_OPERATOR_EMAIL&envDescription=Instagram%20token%20from%20the%20Meta%20dashboard%2C%20plus%20your%20keyword%20and%20message&project-name=keyword-dm&repository-name=keyword-dm)
+
+It only saves you the deploy, which is the easy part. It does nothing for the
+Meta dashboard, which is where the actual work is.
 
 ---
 
