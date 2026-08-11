@@ -222,9 +222,19 @@ RUN_URL       https://your-app.vercel.app/api/run
 CRON_SECRET   the same value you set in Vercel
 ```
 
-Runs every 5 minutes, plus a manual **Run** button in the Actions tab.
+Then hit **Run workflow** in the Actions tab to start it.
 
-**If you're not posting right now, don't turn it on.** It would wake up hundreds of times a day and find nothing. Switch it on the day you post, or just use the Run button while a reel is live. That's also the safer option — nothing runs unattended.
+### Why it isn't a five-minute cron
+
+`cron: '*/5'` looks like it runs every five minutes. On a quiet repo it does not. Measured on this one, schedule events fired at **15:34, 16:29, 17:28, 18:25, 19:32** — roughly hourly. GitHub throttles scheduled workflows and treats the expression as a request. A commenter would have waited up to an hour for their DM.
+
+GitHub controls when a run *starts*. It does not control how long a run *lasts*. So the workflow starts once and then polls every 60 seconds for 5½ hours inside that single run. The `concurrency` block keeps one run active and one queued, so the moment the active run ends the queued one takes over and the throttling stops mattering.
+
+**This needs a public repo.** Public repos get unlimited Actions minutes. On a private repo the same workflow would eat the monthly free allowance in about a day — use a hosted cron service like [cron-job.org](https://cron-job.org) hitting `/api/run` every minute instead.
+
+**Vercel's own cron won't do it.** The Hobby plan is capped at one run per day; `*/5` is rejected at deploy time with `Hobby accounts are limited to daily cron jobs`. Frequent crons need Pro.
+
+**If you're not posting right now, don't leave it on.** Cancel the run from the Actions tab when the reel goes cold — otherwise it polls all night and finds nothing.
 
 ---
 
