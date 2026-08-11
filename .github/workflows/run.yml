@@ -1,44 +1,91 @@
-# The alarm clock.
-#
-# The app does nothing on its own — it only acts when something calls its /api/run
-# URL. This wakes it up on a schedule. Free, runs on GitHub's machines, needs
-# nothing running on your computer.
-#
-# Set these two under: repo Settings > Secrets and variables > Actions
-#   RUN_URL       https://your-app.vercel.app/api/run
-#   CRON_SECRET   the same value you set in Vercel
-#
-# GitHub's minimum interval is 5 minutes, and it can run a few minutes late when
-# they are busy. That is fine here: Instagram allows a reply up to 7 days after
-# the comment, so a few minutes costs nothing.
-
 name: dmgate
+
+# WHY THIS IS SHAPED LIKE A LONG-RUNNING LOOP AND NOT A 5-MINUTE CRON
+#
+# GitHub does not honour `*/5` on a quiet repo. Measured on this repo:
+# schedule events fired at 15:34, 16:29, 17:28, 18:25, 19:32 — roughly
+# hourly, not every five minutes. GitHub throttles scheduled workflows and
+# the cron expression is a request, not a promise. A commenter would have
+# waited up to an hour for their DM.
+#
+# GitHub controls when a run STARTS. It does not control how long a run
+# LASTS. So this starts once and then polls every 60 seconds for hours.
+#
+# `concurrency` keeps exactly one run alive and exactly one queued: each new
+# schedule trigger replaces the pending one, and the instant the active run
+# ends the queued run takes over. The chain is continuous, so the hourly
+# throttling stops mattering.
+#
+# This repo is public, so Actions minutes are unlimited. On a private repo
+# this would burn the monthly allowance in about a day — use a hosted cron
+# service (cron-job.org) instead.
 
 on:
   schedule:
     - cron: '*/5 * * * *'
-  workflow_dispatch:        # lets you press Run manually from the Actions tab
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'How long this run should keep polling'
+        required: false
+        default: '330'
 
 concurrency:
-  group: dmgate         # never let two runs overlap and double-send
+  group: dmgate-runner
   cancel-in-progress: false
 
 jobs:
   run:
     runs-on: ubuntu-latest
+    # GitHub hard-kills a job at 6h. Stop short of that under our own control
+    # so the handover to the queued run is clean rather than a forced kill.
+    timeout-minutes: 340
     steps:
-      - name: Poke the automation
+      - name: Poll for new comments
+        env:
+          RUN_URL: ${{ secrets.RUN_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          MINUTES: ${{ github.event.inputs.minutes || '330' }}
         run: |
-          if [ -z "${{ secrets.RUN_URL }}" ]; then
-            echo "RUN_URL secret is not set — nothing to call."
+          if [ -z "$RUN_URL" ]; then
+            echo "::error::RUN_URL secret is not set. Settings > Secrets and variables > Actions."
             exit 1
           fi
-          CODE=$(curl -s -o /tmp/out.json -w "%{http_code}" \
-            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
-            "${{ secrets.RUN_URL }}")
-          echo "HTTP $CODE"
-          cat /tmp/out.json
-          echo
-          # A non-2xx means the automation is broken, not that nobody commented.
-          # Fail loudly so GitHub emails you instead of it dying quietly.
-          [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ]
+
+          DEADLINE=$(( SECONDS + MINUTES * 60 ))
+          INTERVAL=60
+          fails=0
+          checks=0
+          total=0
+
+          echo "polling every ${INTERVAL}s for ${MINUTES} minutes"
+
+          while [ "$SECONDS" -lt "$DEADLINE" ]; do
+            CODE=$(curl -s -m 50 -o /tmp/out.json -w "%{http_code}" \
+              -H "x-cron-secret: $CRON_SECRET" "$RUN_URL" || echo 000)
+            checks=$(( checks + 1 ))
+
+            if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ]; then
+              fails=0
+              # Only speak up when a DM actually went out. A silent poll is
+              # the normal case and would otherwise bury the log.
+              SENT=$(python3 -c "import json;print(json.load(open('/tmp/out.json')).get('sent',0))" 2>/dev/null || echo 0)
+              if [ "$SENT" != "0" ]; then
+                total=$(( total + SENT ))
+                echo "$(date -u +%H:%M:%S)  sent $SENT  (total $total)"
+              fi
+            else
+              fails=$(( fails + 1 ))
+              echo "$(date -u +%H:%M:%S)  HTTP $CODE  $(head -c 200 /tmp/out.json)"
+              # One blip is Vercel cold-starting. Ten in a row is broken, and
+              # dying loudly gets an email instead of pretending to work.
+              if [ "$fails" -ge 10 ]; then
+                echo "::error::10 consecutive failures — the endpoint is down or the token expired."
+                exit 1
+              fi
+            fi
+
+            sleep "$INTERVAL"
+          done
+
+          echo "finished: $checks checks, $total DMs sent. Handing over to the queued run."
