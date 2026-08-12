@@ -60,17 +60,38 @@ const GAP_MAX_MS = Number(process.env.GAP_MAX_MS || 9000)
 const MIN_COMMENT_AGE_SECONDS = Number(process.env.MIN_COMMENT_AGE_SECONDS || 45)
 
 /**
- * Quiet hours, UTC. Nobody answers DMs at a steady clip at 4am every night.
+ * Quiet hours. Nobody answers DMs at a steady clip at 4am every night.
  * Comments still get picked up in the morning — the 7-day window is generous.
  * Set QUIET_HOURS=off to disable.
+ *
+ * QUIET_TZ is an IANA zone (Asia/Karachi, America/New_York, Europe/London).
+ * It matters more than it looks: these hours used to be read as UTC, so on a
+ * UTC+5 account "1-7" silently muted 6am–noon local — the whole morning, when
+ * a reel posted overnight gets its comments. Six people went unanswered.
+ * Leave it unset only if you actually live in UTC.
  */
 const QUIET = (process.env.QUIET_HOURS || '1-7')
 const QUIET_OFF = QUIET.toLowerCase() === 'off'
 const [QUIET_FROM, QUIET_TO] = QUIET.split('-').map(Number)
+const QUIET_TZ = process.env.QUIET_TZ || 'UTC'
+
+/** Hour 0–23 in QUIET_TZ. Uses Intl so DST is handled rather than assumed. */
+function hourInZone(): number {
+  try {
+    return Number(
+      new Intl.DateTimeFormat('en-GB', {
+        timeZone: QUIET_TZ, hour: 'numeric', hour12: false,
+      }).format(new Date()),
+    ) % 24
+  } catch {
+    // A typo'd zone must not mute sending forever — fall back to UTC.
+    return new Date().getUTCHours()
+  }
+}
 
 function inQuietHours(): boolean {
   if (QUIET_OFF || Number.isNaN(QUIET_FROM) || Number.isNaN(QUIET_TO)) return false
-  const h = new Date().getUTCHours()
+  const h = hourInZone()
   return QUIET_FROM <= QUIET_TO
     ? h >= QUIET_FROM && h < QUIET_TO
     : h >= QUIET_FROM || h < QUIET_TO      // wraps midnight
@@ -175,7 +196,12 @@ export async function GET(req: NextRequest) {
 
   // Quiet hours. A steady cadence at 4am every night is a machine signature.
   if (inQuietHours() && process.env.DRY_RUN !== 'true') {
-    return NextResponse.json({ ok: true, skipped: 'quiet hours', utcHour: new Date().getUTCHours() })
+    return NextResponse.json({
+      ok: true, skipped: 'quiet hours',
+      // Report the zone and BOTH hours. Reporting only the UTC hour is how the
+      // UTC/local mix-up stayed invisible while nothing was being sent.
+      window: QUIET, zone: QUIET_TZ, localHour: hourInZone(), utcHour: new Date().getUTCHours(),
+    })
   }
   const dryRun = process.env.DRY_RUN === 'true' || req.nextUrl.searchParams.get('dry') === '1'
 
