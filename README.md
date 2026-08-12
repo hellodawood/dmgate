@@ -158,7 +158,8 @@ Every default here exists to stop it looking like a machine. Meta flags *behavio
 |---|---|---|
 | `GAP_MIN_MS` / `GAP_MAX_MS` | 2500 / 9000 | random gap between sends. A fixed interval is a machine signature. |
 | `MIN_COMMENT_AGE_SECONDS` | 45 | won't answer a comment younger than this. Replying in 2 seconds every time is not human. |
-| `QUIET_HOURS` | `1-7` (UTC) | silent overnight. Nobody answers DMs at a steady clip at 4am. `off` to disable. |
+| `QUIET_HOURS` | `1-7` | silent overnight, in `QUIET_TZ`. Nobody answers DMs at a steady clip at 4am. `off` to disable. |
+| `QUIET_TZ` | `UTC` | **set this.** IANA zone, e.g. `Asia/Karachi`. Leave it at UTC and the quiet window lands on the wrong hours — see below. |
 | `MAX_SENDS_PER_RUN` | 12 | in practice the 45s time budget binds first, at ~6 |
 | `POSTS_TO_SCAN` | 2 | how many recent posts to watch |
 | `MAX_COMMENT_PAGES` | 8 | pagination depth — 8 × 50 = 400 comments per post per run |
@@ -185,7 +186,8 @@ Also built in:
 | `DM_TEXT` | — | the DM. Variants separated by `\|`. |
 | `PUBLIC_REPLIES` | 6 built in | replies under the comment, separated by `\|` |
 | `CRON_SECRET` | — | any random string. Stops strangers triggering your automation. |
-| `QUIET_HOURS` | `1-7` | UTC hours to stay silent. `off` disables. |
+| `QUIET_HOURS` | `1-7` | hours to stay silent, read in `QUIET_TZ`. `off` disables. |
+| `QUIET_TZ` | `UTC` | IANA zone the quiet hours are measured in. Set it to yours. |
 | `MIN_COMMENT_AGE_SECONDS` | `45` | |
 | `GAP_MIN_MS` / `GAP_MAX_MS` | `2500` / `9000` | |
 | `MAX_SENDS_PER_RUN` | `12` | |
@@ -263,6 +265,8 @@ GitHub controls when a run *starts*. It does not control how long a run *lasts*.
 The mechanism is sanctioned — Meta's official API, their documented endpoint, permissions you granted yourself. What gets people actioned is behaviour.
 
 Handled for you: randomised gaps, no instant replies, quiet hours, rotating variants, one DM per person, hard stop on rate-limit errors, caps well under Meta's ceiling.
+
+**Set `QUIET_TZ` or quiet hours will fire at the wrong time.** They used to be UTC-only. On a UTC+5 account the default `1-7` meant *6am to noon local* — the exact window where a reel posted overnight collects its comments. Seven people matched, four went unanswered all morning, and the endpoint reported `ok: true` the whole time because being quiet is a success. If replies stop while everything looks healthy, call `/api/run` by hand and read `skipped`.
 
 Up to you:
 
