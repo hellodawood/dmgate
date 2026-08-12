@@ -64,11 +64,11 @@ const MIN_COMMENT_AGE_SECONDS = Number(process.env.MIN_COMMENT_AGE_SECONDS || 45
  * Comments still get picked up in the morning — the 7-day window is generous.
  * Set QUIET_HOURS=off to disable.
  *
- * QUIET_TZ is an IANA zone (Asia/Karachi, America/New_York, Europe/London).
- * It matters more than it looks: these hours used to be read as UTC, so on a
- * UTC+5 account "1-7" silently muted 6am–noon local — the whole morning, when
- * a reel posted overnight gets its comments. Six people went unanswered.
- * Leave it unset only if you actually live in UTC.
+ * QUIET_TZ is an IANA zone (America/New_York, Europe/London, Asia/Tokyo).
+ * It matters more than it looks: these hours used to be read as UTC, so a zone
+ * a few hours east turned "1-7" into the whole local morning — exactly when a
+ * post made overnight gets its comments, and nothing looks broken while it
+ * happens. Leave it unset only if you actually live in UTC.
  */
 const QUIET = (process.env.QUIET_HOURS || '1-7')
 const QUIET_OFF = QUIET.toLowerCase() === 'off'

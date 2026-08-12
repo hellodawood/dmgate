@@ -159,7 +159,7 @@ Every default here exists to stop it looking like a machine. Meta flags *behavio
 | `GAP_MIN_MS` / `GAP_MAX_MS` | 2500 / 9000 | random gap between sends. A fixed interval is a machine signature. |
 | `MIN_COMMENT_AGE_SECONDS` | 45 | won't answer a comment younger than this. Replying in 2 seconds every time is not human. |
 | `QUIET_HOURS` | `1-7` | silent overnight, in `QUIET_TZ`. Nobody answers DMs at a steady clip at 4am. `off` to disable. |
-| `QUIET_TZ` | `UTC` | **set this.** IANA zone, e.g. `Asia/Karachi`. Leave it at UTC and the quiet window lands on the wrong hours — see below. |
+| `QUIET_TZ` | `UTC` | **set this.** IANA zone, e.g. `America/New_York`. Leave it at UTC and the quiet window lands on the wrong hours — see below. |
 | `MAX_SENDS_PER_RUN` | 12 | in practice the 45s time budget binds first, at ~6 |
 | `POSTS_TO_SCAN` | 2 | how many recent posts to watch |
 | `MAX_COMMENT_PAGES` | 8 | pagination depth — 8 × 50 = 400 comments per post per run |
@@ -266,7 +266,9 @@ The mechanism is sanctioned — Meta's official API, their documented endpoint, 
 
 Handled for you: randomised gaps, no instant replies, quiet hours, rotating variants, one DM per person, hard stop on rate-limit errors, caps well under Meta's ceiling.
 
-**Set `QUIET_TZ` or quiet hours will fire at the wrong time.** They used to be UTC-only. On a UTC+5 account the default `1-7` meant *6am to noon local* — the exact window where a reel posted overnight collects its comments. Seven people matched, four went unanswered all morning, and the endpoint reported `ok: true` the whole time because being quiet is a success. If replies stop while everything looks healthy, call `/api/run` by hand and read `skipped`.
+**Set `QUIET_TZ` or quiet hours will fire at the wrong time.** They used to be UTC-only, so the window landed on whatever hours UTC said. Several zones east of UTC turn the default `1-7` into the middle of your morning — the exact window where a post made overnight collects its comments. Nothing looks broken: the endpoint reports `ok: true` throughout, because staying quiet is a success. If replies stop while everything looks healthy, call `/api/run` by hand and read `skipped`.
+
+**If your audience is spread across many countries, turn quiet hours off.** There's no hour that's dead in the US, the UK and Europe at once, so any window you pick silences somebody's peak.
 
 Up to you:
 
