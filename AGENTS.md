@@ -114,15 +114,21 @@ Wait for confirmation before continuing.
 
 ---
 
-## Step 2 — Meta developer account
+## Step 2 — Meta developer account (why Facebook is required)
+
+Explain this clearly before they click anything — beginners always get confused why Facebook is involved for an Instagram tool:
+
+> You need a **Facebook account** to set this up, because Meta runs Instagram's API through Facebook's developer portal — there is no Instagram-only path.
+>
+> You do **NOT** need a Facebook Page, a Business Portfolio, Business Verification, Webhooks, or App Review. Just a normal Facebook login registered as a developer.
 
 > Go to **developers.facebook.com/apps**
 
 **Expected failure — this catches almost everyone:**
 
-If they are not registered as a developer, that URL silently redirects to a marketing page. There is no error. The tell is **"Get Started"** in the top right instead of **"My Apps"**.
+If they are not registered as a developer, that URL silently redirects to a marketing page with no error and no Create App button. The tell is **"Get Started"** in the top right instead of **"My Apps"**.
 
-> If the top right says "Get Started" rather than "My Apps", click it, sign in, and accept the developer terms. That registration step is separate from having a Facebook account, and the Create App button doesn't exist until you've done it.
+> If the top right says "Get Started" rather than "My Apps", click it, sign in with Facebook, verify email/phone, and accept the developer terms. That registration step is separate from having a Facebook account, and the **Create App** button does not exist until you finish it.
 
 Wait. Ask them to confirm they can see **My Apps** and a **Create App** button.
 
@@ -138,9 +144,9 @@ Wait. Ask them to confirm they can see **My Apps** and a **Create App** button.
 
 > The next screen shows six "Featured" use cases. **Instagram is not one of them.** In the left-hand filter click **Business messaging**, or **All** if that doesn't show it, and pick the Instagram messages-and-comments option.
 >
-> Do NOT pick "Authenticate and request data from users with Facebook Login." It looks right and it is the wrong path — it drags in a Facebook Page requirement.
+> Do NOT pick "Authenticate and request data from users with Facebook Login." It looks right and it is the wrong path — it drags in a Facebook Page requirement and the wrong permissions.
 
-App type must be **Business**. Skip the Business portfolio step.
+App type must be **Business** (if they already have a Consumer-type app, they must create a new one — Meta does not let you change app type after creation). Skip the **Business portfolio** step — they do not need one.
 
 ---
 
@@ -165,6 +171,8 @@ instagram_business_manage_messages
 ```
 
 The section turns green. **Say "that's done" and move on** — do not explain the section again.
+
+*(Context for you as the assistant: private replies to comments are actually gated by `instagram_business_manage_comments`, not `manage_messages`. Also tell them to **completely skip Section 3: Configure webhooks** when they see it below Section 2 — dmgate checks for comments automatically on a schedule, so webhooks, OAuth redirect URIs, and Facebook Pages are not needed at all.)*
 
 ---
 
@@ -198,22 +206,23 @@ They will see an Instagram permission screen. All toggles should be on. **They c
 
 ---
 
-## Step 7 — collect the two values
+## Step 7 — save the access token
 
-> Section 2 now shows your **Instagram User ID** and lets you generate an **access token**.
+> Section 2 now shows your **Instagram User ID** (for reference) and a **Generate token** button for your **access token**.
 
-Have them put both into `.env.local` themselves:
+Have them put the access token into `.env.local` themselves (they do **not** need to paste the User ID into `.env.local` — the app reads it from the token automatically):
 
 ```
 IG_ACCESS_TOKEN=...
 ```
 
-**Do not ask them to paste the token to you.** Create the file for them with a placeholder line, then have them fill it in.
+**Do not ask them to paste the token to you.** Create `.env.local` for them with a placeholder line, then have them paste their token in and save the file.
 
 ### ✅ Verify before continuing
 
 ```bash
-curl -s "https://graph.instagram.com/v23.0/me?fields=id,username&access_token=$TOKEN"
+set -a && source .env.local && set +a
+curl -s "https://graph.instagram.com/v23.0/me?fields=id,username&access_token=$IG_ACCESS_TOKEN"
 ```
 
 Should return their username. If it fails, the token is wrong — do not proceed.
@@ -222,23 +231,32 @@ Should return their username. If it fails, the token is wrong — do not proceed
 
 ## Step 8 — deploy
 
+First check that `node` and `npm` are installed (`node -v`). If not, guide them through installing Node.js LTS in plain English before running anything.
+
+Then log into Vercel (a free place on the internet where their app will live) if not already signed in:
+
 ```bash
 npm install
+npx vercel login
 npx vercel deploy --prod
 ```
 
-Then set the environment variables. You can do this for them:
+Then set the environment variables. Ask for each value in plain English — never invent them:
 
 ```bash
 npx vercel env add IG_ACCESS_TOKEN production
 npx vercel env add KEYWORD production
 npx vercel env add DM_TEXT production
 npx vercel env add PUBLIC_REPLIES production
-npx vercel env add CRON_SECRET production          # any random string
+npx vercel env add CRON_SECRET production               # any random password string
 npx vercel env add NEXT_PUBLIC_OPERATOR_EMAIL production
+npx vercel env add QUIET_TZ production                  # REQUIRED: their local timezone, e.g. America/New_York or Asia/Karachi
+npx vercel env add QUIET_HOURS production               # e.g. 1-7 (silent overnight) or off (if global audience)
 ```
 
-**Ask them for the keyword and the DM text.** Do not invent them.
+**Ask them for their local timezone (`QUIET_TZ`), keyword, and DM text.** Do not skip `QUIET_TZ` — leaving it at default UTC silently pauses DMs during daytime hours in non-UTC timezones while still reporting `ok: true`.
+
+After adding the environment variables, run `npx vercel deploy --prod` once more so the live deployment picks them up.
 
 ⚠️ **Push back if the keyword is a common English word.** Words like `link`, `info`, `guide`, `resume` and `send` get typed by accident — the person then receives a DM they never asked for, and unsolicited DMs are what actually gets accounts actioned. Suggest a word nobody types by chance: `sendit`, `gimme`, or the word plus a digit.
 
@@ -280,7 +298,7 @@ You already deployed in step 8, so those URLs exist — give them the real ones 
 curl -s "https://<their-app>.vercel.app/api/health"
 ```
 
-`commentsReadable: true` means it worked. `false` means the app is still in Development mode — do not move on until this is true.
+`commentsReadable: true` means it worked. `false` means the app is still in Development mode — do not move on until this is true. If it returns `null`, their newest Instagram post simply has 0 comments yet (the health check inspects the latest post only) — have them drop one test comment on their newest post and re-run `/api/health` to confirm `true`.
 
 ---
 
@@ -306,16 +324,20 @@ curl -s -H "x-cron-secret: $SECRET" "https://<their-app>.vercel.app/api/run"
 
 The app does nothing on its own. Something has to call it.
 
-> Right now it's like a light switch nobody's flipping. This is the thing that flips it, every few minutes, forever.
+> Right now it's like a light switch nobody's flipping. This is the thing that flips it, every minute, while your post is active.
 
-The GitHub Action is already in the repo at `.github/workflows/run.yml`. They add two secrets under repo Settings → Secrets and variables → Actions:
+**Important:** They must **Fork** `hellodawood/dmgate` to their **own GitHub account** first — if they only cloned the original repo, they will not have a `Settings` tab on GitHub.
+
+- **If their fork is Public (free & unlimited):** Use the built-in GitHub Action at `.github/workflows/run.yml`. First open the **Actions** tab in **their own fork** and click **"I understand my workflows, go ahead and enable them"** (GitHub disables Actions by default on fresh forks). Then go to **Settings → Secrets and variables → Actions → New repository secret** and add:
 
 ```
 RUN_URL       https://<their-app>.vercel.app/api/run
 CRON_SECRET   the same value they set in Vercel
 ```
 
-⚠️ **If they are not posting right now, tell them to skip this.** It would wake up hundreds of times a day and find nothing. Suggest turning it on the day they post, using the manual **Run** button in the Actions tab. That is also safer — nothing runs unattended.
+- **If their fork is Private:** Do **not** use the GitHub Action (it burns through free private Actions minutes in ~1 day). Instead, set up a free 1-minute scheduled ping on **cron-job.org** hitting `https://<their-app>.vercel.app/api/run` with header `x-cron-secret: <their CRON_SECRET>`.
+
+⚠️ **If they are not posting right now, tell them to leave it off until they post.** On the day they post, start it manually from the **Actions** tab (**Run workflow**), and cancel it once the post slows down so it doesn't poll all night finding nothing.
 
 ---
 
@@ -323,13 +345,21 @@ CRON_SECRET   the same value they set in Vercel
 
 | what they see | what it is | fix |
 |---|---|---|
-| No **Create App** button | not registered as a developer | click Get Started, top right |
-| `Insufficient Developer Role` | account not a tester on this app | invite in Roles, **then accept** at `instagram.com/accounts/manage_access/` |
-| `{"data":[]}` with HTTP 200 | app is in Development mode | publish the app |
-| comments field missing from the response | permission not on the token | regenerate the token after adding permissions |
-| DM fails, generic error | already replied to that comment | expected — one reply per comment, ever |
-| Everything worked, then stopped ~2 months later | token expired at 60 days | regenerate it, update the env var |
+| No **Create App** button (redirected to marketing page) | not registered as a Meta developer yet | click **Get Started** (top right), sign in with Facebook, verify email/phone, accept developer terms |
+| Picked Consumer app or Facebook Login use case | wrong app type / pulls in Facebook Page requirement | create a fresh **Business** app using **Business messaging → Instagram** and **"API setup with Instagram login"** |
+| `Insufficient Developer Role` (black Instagram error page) | account not attached as an Instagram Tester on this app | invite username in **App roles → Roles → Instagram Testers**, **then accept** at `instagram.com/accounts/manage_access/` → **Tester Invites** |
+| `{"data":[]}` with HTTP 200 (even own comments missing) | app is still in Development mode | deploy first (for legal URLs), then **publish the app** (`Development → Live`) — NOT App Review |
+| `comments` field missing from the response | permission not on the token | regenerate the token after adding all 3 permissions |
+| Error subcode `2534025` (`window_or_privacy`) | that specific commenter's Instagram privacy settings block message requests | not a bug in dmgate — test with a follower + another account |
+| Error code `10` / `200` / `803` (`permission`) | app scopes missing or still in Development mode | verify all 3 permissions + confirm app is **Live** |
+| DM fails, generic error on same comment | already replied to that comment | expected — Meta allows exactly one private reply per comment, ever |
+| Poller runs (`ok: true`) but sends nothing during daytime | `QUIET_TZ` left at default UTC | set `QUIET_TZ` in Vercel to their local timezone (e.g. `America/New_York`, `Asia/Karachi`) and redeploy |
+| Everything worked, then stopped ~2 months later | token expired at 60 days | regenerate token in Meta dashboard, update `IG_ACCESS_TOKEN` in Vercel, redeploy |
 | Only ~25 people got a DM | pagination | already handled here; if you see it, the fix is missing |
+
+## Everything they do NOT need (reassure them if Meta's menus push these)
+
+Facebook Page · page access tokens · `pages_*` permissions · Business Portfolio · Business Verification · **App Review** · OAuth redirect URIs · **Section 3: Configure webhooks** · credit card · database.
 
 ---
 
@@ -344,13 +374,19 @@ CRON_SECRET   the same value they set in Vercel
 
 ---
 
-## After it works
+## After it works — clearly explain how to use it day-to-day
 
-Tell them these, because each one bites later:
+Before ending the setup, walk them through these **5 everyday rules** in plain English so they know how to actually run it for every future post:
 
-- **The token expires in 60 days.** `/api/health` reports it. Nothing else warns you — it just quietly stops answering people.
-- **Non-followers get the DM in their Requests folder**, where most people never look. That's a platform rule, not a bug, and it's why creators write "must be following" in captions.
-- **Only send what you promised.** No follow-up sequences. The whole safety of this rests on people having asked.
+1. **How to launch a new post:**
+   - Put the trigger word in their Instagram caption, plus a line like *"Must be following so the DM lands in your inbox (not Requests)"* — non-followers get DMs buried in Message Requests.
+   - Open their GitHub fork → **Actions** tab → click **Run workflow** to turn it on while the post gets comments, and **Cancel** the run a day or two later when comments slow down.
+2. **How to change the keyword or DM for their next post:**
+   - Either tell their AI assistant *"change my dmgate keyword to X and DM to Y"* (updates `KEYWORD` and `DM_TEXT` in Vercel and redeploys), OR update them directly in **Vercel → Project → Settings → Environment Variables → Redeploy**.
+   - To run **multiple posts with different keywords at the same time**, set `KEYWORDS` in Vercel to a JSON map like `{"sendit":"here's link 1","guide2":"here's link 2"}` (use `|` inside any message for multiple reply variations so Instagram doesn't flag repeated text as spam).
+3. **Always dry-run after changing a message:** Run `/api/run?dry=1` first before turning the live schedule back on, because Meta only allows one private reply per comment ever.
+4. **The token expires every 60 days:** Visiting `https://<their-app>.vercel.app/api/health` shows if the token is healthy or expired. Nothing emails you when it expires — it quietly stops replying until you generate a fresh token in Meta and update `IG_ACCESS_TOKEN` in Vercel.
+5. **Only send what you promised:** No follow-up spam sequences. The whole safety of this tool rests on people explicitly asking for the link.
 
 ---
 
